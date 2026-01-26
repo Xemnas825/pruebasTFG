@@ -51,28 +51,21 @@ namespace GameAPI.Services
 
         public async Task<bool> IniciarPartidaAsync(int partidaId)
         {
-            var partida = await _context.Partidas
-                .Include(p => p.Jugadores)
-                .Include(p => p.Mapa)
-                .ThenInclude(m => m.Nodos)
-                .FirstOrDefaultAsync(p => p.Id == partidaId);
-
-            if (partida == null || partida.Jugadores.Count != 2)
+            var partida = await _context.Partidas.FindAsync(partidaId);
+            if (partida == null || partida.Estado != EstadoPartida.Esperando)
                 return false;
 
-            partida.Estado = EstadoPartida.EnCurso;
-            
-            foreach (var nodo in partida.Mapa.Nodos)
-            {
-                var nodoPartida = new NodoPartida
-                {
-                    PartidaId = partidaId,
-                    NodoId = nodo.Id
-                };
-                _context.NodoPartidas.Add(nodoPartida);
-            }
+            // Contar jugadores directamente
+            var cantidadJugadores = await _context.PartidaJugadores
+                .CountAsync(pj => pj.PartidaId == partidaId);
 
+            if (cantidadJugadores != 2)
+                return false;
+
+            // Cambiar estado a EnCurso
+            partida.Estado = EstadoPartida.EnCurso;
             await _context.SaveChangesAsync();
+            
             return true;
         }
 

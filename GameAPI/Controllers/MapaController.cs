@@ -18,8 +18,15 @@ namespace GameAPI.Controllers
         [HttpGet]
         public async Task<ActionResult<List<Mapa>>> ObtenerMapas()
         {
-            var mapas = await _mapaService.ObtenerMapasAsync();
-            return Ok(mapas);
+            try
+            {
+                var mapas = await _mapaService.ObtenerMapasAsync();
+                return Ok(mapas);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Error: {ex.Message}");
+            }
         }
 
         [HttpGet("{id}")]

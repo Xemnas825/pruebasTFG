@@ -24,25 +24,44 @@ namespace GameAPI.Services
 
         public async Task<Partida?> BuscarOponente(int usuarioId, int mapaId)
         {
-            // Buscar partida con jugador esperando
-            var partidaDisponible = await _context.Partidas
-                .Where(p => p.Estado == EstadoPartida.Esperando && 
-                           p.Jugadores.Count == 1 && 
-                           p.MapaId == mapaId &&
-                           !p.Jugadores.Any(j => j.UsuarioId == usuarioId))
-                .Include(p => p.Jugadores)
+            // Verificar si el usuario ya está en una partida
+            var partidaExistente = await _context.PartidaJugadores
+                .Where(pj => pj.UsuarioId == usuarioId && pj.Partida.Estado == EstadoPartida.Esperando)
+                .Include(pj => pj.Partida)
+                .ThenInclude(p => p.Jugadores)
                 .ThenInclude(pj => pj.Usuario)
+                .Select(pj => pj.Partida)
                 .FirstOrDefaultAsync();
 
-            if (partidaDisponible != null)
+            if (partidaExistente != null)
+            {
+                return partidaExistente;
+            }
+
+            // Buscar partida con jugador esperando
+            var partidaDisponible = await _context.Partidas
+                .Where(p => p.Estado == EstadoPartida.Esperando && p.MapaId == mapaId)
+                .Include(p => p.Jugadores)
+                .ThenInclude(pj => pj.Usuario)
+                .ToListAsync();
+
+            var partidaConUnJugador = partidaDisponible
+                .Where(p => p.Jugadores.Count == 1 && !p.Jugadores.Any(j => j.UsuarioId == usuarioId))
+                .FirstOrDefault();
+
+            if (partidaConUnJugador != null)
             {
                 // Unirse a partida existente
-                await _partidaService.UnirsePartidaAsync(partidaDisponible.Id, usuarioId);
+                var unido = await _partidaService.UnirsePartidaAsync(partidaConUnJugador.Id, usuarioId);
                 
-                // Iniciar partida automáticamente
-                await _partidaService.IniciarPartidaAsync(partidaDisponible.Id);
+                if (unido)
+                {
+                    // Iniciar partida automáticamente
+                    await _partidaService.IniciarPartidaAsync(partidaConUnJugador.Id);
+                }
                 
-                return partidaDisponible;
+                // Devolver partida actualizada
+                return await _partidaService.ObtenerPartidaAsync(partidaConUnJugador.Id);
             }
             else
             {
