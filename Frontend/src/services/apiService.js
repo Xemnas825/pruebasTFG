@@ -83,5 +83,23 @@ export default {
   // Tier endpoints
   async getTiers() {
     return await apiClient.get('/Tier')
+  },
+
+  // NodoPartida endpoints
+  async getNodosPartida(partidaId) {
+    return await apiClient.get(`/NodoPartida/partida/${partidaId}`)
+  },
+
+  async getNodoPartida(id) {
+    return await apiClient.get(`/NodoPartida/${id}`)
+  },
+
+  async getTropasPorNodo(nodoPartidaId) {
+    return await apiClient.get(`/Tropa/nodo/${nodoPartidaId}`)
+  },
+
+  // MovimientoTropa endpoints
+  async getMovimientosPartida(partidaId) {
+    return await apiClient.get(`/MovimientoTropa/partida/${partidaId}`)
   }
 }

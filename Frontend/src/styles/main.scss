@@ -17,8 +17,8 @@ $box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
 
 body {
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  background-color: #f8f9fa;
-  color: $dark-color;
+  background-color: #0a0a0a;
+  color: #e0e0e0;
   line-height: 1.6;
 }
 
@@ -26,6 +26,7 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background-color: #0a0a0a;
 }
 
 // Header
@@ -119,7 +120,7 @@ body {
     display: flex;
     gap: 1rem;
     margin-bottom: 2rem;
-    border-bottom: 1px solid #ddd;
+    border-bottom: 1px solid #444;
 
     button {
       padding: 0.75rem 1.5rem;
@@ -127,7 +128,7 @@ body {
       background: none;
       cursor: pointer;
       font-size: 1rem;
-      color: #666;
+      color: #999;
       border-radius: $border-radius $border-radius 0 0;
       transition: all 0.3s ease;
 
@@ -137,22 +138,29 @@ body {
       }
 
       &:hover:not(.active) {
-        background: #f8f9fa;
+        background: #1a1a1a;
+        color: #ccc;
       }
     }
   }
 
   .tab-content {
-    background: white;
+    background: #1a1a1a;
     padding: 2rem;
     border-radius: $border-radius;
     box-shadow: $box-shadow;
 
     h2 {
       margin-bottom: 1.5rem;
-      color: $dark-color;
+      color: #e0e0e0;
     }
   }
+}
+
+.info-text {
+  color: #888;
+  font-style: italic;
+  margin: 10px 0;
 }
 
 // Matchmaking
@@ -172,7 +180,7 @@ body {
 }
 
 .partida-info {
-  background: #f8f9fa;
+  background: #1a1a1a;
   padding: 1.5rem;
   border-radius: $border-radius;
   border-left: 4px solid $secondary-color;
@@ -184,6 +192,7 @@ body {
 
   p {
     margin-bottom: 0.5rem;
+    color: #ccc;
   }
 }
 
@@ -196,26 +205,27 @@ body {
 }
 
 .partida-card, .mapa-card {
-  background: white;
+  background: #1a1a1a;
   padding: 1.5rem;
   border-radius: $border-radius;
   box-shadow: $box-shadow;
-  border: 1px solid #eee;
+  border: 1px solid #333;
   transition: transform 0.3s ease, box-shadow 0.3s ease;
 
   &:hover {
     transform: translateY(-2px);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    border-color: #555;
   }
 
   h4 {
     margin-bottom: 1rem;
-    color: $dark-color;
+    color: #e0e0e0;
   }
 
   p {
     margin-bottom: 0.5rem;
-    color: #666;
+    color: #999;
   }
 }
 

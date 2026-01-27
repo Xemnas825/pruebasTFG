@@ -51,20 +51,75 @@ namespace GameAPI.Services
 
         public async Task<bool> IniciarPartidaAsync(int partidaId)
         {
-            var partida = await _context.Partidas.FindAsync(partidaId);
+            var partida = await _context.Partidas
+                .Include(p => p.Jugadores)
+                .Include(p => p.Mapa)
+                    .ThenInclude(m => m.Nodos)
+                .FirstOrDefaultAsync(p => p.Id == partidaId);
+                
             if (partida == null || partida.Estado != EstadoPartida.Esperando)
                 return false;
 
-            // Contar jugadores directamente
-            var cantidadJugadores = await _context.PartidaJugadores
-                .CountAsync(pj => pj.PartidaId == partidaId);
-
-            if (cantidadJugadores != 2)
+            if (partida.Jugadores.Count != 2)
                 return false;
+
+            // Crear NodoPartida para cada nodo del mapa
+            var nodosBase = partida.Mapa.Nodos.Where(n => n.Tipo == TipoNodo.Base).ToList();
+            var nodosNormales = partida.Mapa.Nodos.Where(n => n.Tipo != TipoNodo.Base).ToList();
+            
+            var nodosPartidaCreados = new List<NodoPartida>();
+            
+            // Asignar nodos base a los jugadores
+            if (nodosBase.Count >= 2)
+            {
+                for (int i = 0; i < partida.Jugadores.Count && i < nodosBase.Count; i++)
+                {
+                    var jugador = partida.Jugadores.ElementAt(i);
+                    var nodoBase = nodosBase[i];
+                    
+                    var nodoPartida = new NodoPartida
+                    {
+                        PartidaId = partidaId,
+                        NodoId = nodoBase.Id,
+                        ControladorId = jugador.Id,
+                        FechaConquista = DateTime.UtcNow
+                    };
+                    
+                    _context.NodoPartidas.Add(nodoPartida);
+                    nodosPartidaCreados.Add(nodoPartida);
+                }
+            }
+            
+            // Crear NodoPartida para nodos neutrales
+            foreach (var nodo in nodosNormales)
+            {
+                var nodoPartida = new NodoPartida
+                {
+                    PartidaId = partidaId,
+                    NodoId = nodo.Id,
+                    ControladorId = null // Neutral
+                };
+                
+                _context.NodoPartidas.Add(nodoPartida);
+            }
 
             // Cambiar estado a EnCurso
             partida.Estado = EstadoPartida.EnCurso;
+            
+            // Guardar cambios para obtener los IDs
             await _context.SaveChangesAsync();
+            
+            // Ahora actualizar los nodos base de los jugadores
+            if (nodosPartidaCreados.Count >= 2)
+            {
+                for (int i = 0; i < partida.Jugadores.Count && i < nodosPartidaCreados.Count; i++)
+                {
+                    var jugador = partida.Jugadores.ElementAt(i);
+                    jugador.NodoBaseId = nodosPartidaCreados[i].Id;
+                }
+                
+                await _context.SaveChangesAsync();
+            }
             
             return true;
         }

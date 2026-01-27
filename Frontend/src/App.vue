@@ -41,26 +41,23 @@
           </div>
           
           <div v-if="partidaActual" class="partida-info">
-            <h3>Partida Encontrada</h3>
-            <p>Estado: {{ obtenerTextoEstado(partidaActual.estado) }}</p>
-            <p>Jugadores: {{ partidaActual.jugadores?.length || 0 }}/2</p>
-            <button @click="actualizarEstadoPartida" class="btn-secondary">Actualizar Estado</button>
+            <div v-if="partidaActual.estado === 0">
+              <h3>Partida Encontrada</h3>
+              <p>Estado: {{ obtenerTextoEstado(partidaActual.estado) }}</p>
+              <p>Jugadores: {{ partidaActual.jugadores?.length || 0 }}/2</p>
+              <button @click="actualizarEstadoPartida" class="btn-secondary">Actualizar Estado</button>
+              <p class="info-text">Esperando a que se una otro jugador...</p>
+            </div>
             
             <!-- Vista del juego cuando está en curso -->
-            <div v-if="partidaActual.estado === 1" class="game-view">
-              <h4>¡Partida en Curso!</h4>
-              <div class="game-info">
-                <p><strong>Jugadores:</strong></p>
-                <ul>
-                  <li v-for="jugador in partidaActual.jugadores" :key="jugador.id">
-                    {{ jugador.usuario?.nombreUsuario || 'Jugador' }} - {{ jugador.bitcoins }} bitcoins
-                  </li>
-                </ul>
-              </div>
-              <div class="game-actions">
-                <p><em>Interfaz de juego básica - Aquí irían los controles del mapa y tropas</em></p>
-              </div>
-            </div>
+            <GameBoard 
+              v-if="partidaActual.estado === 1" 
+              :partida="partidaActual"
+              :currentUserId="usuario.id"
+              @actualizar="actualizarEstadoPartida"
+              @salir="salirPartida"
+              @mensaje="mostrarMensaje"
+            />
           </div>
         </div>
 
@@ -97,11 +94,15 @@
 </template>
 
 <script>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import apiService from './services/apiService.js'
+import GameBoard from './components/GameBoard.vue'
 
 export default {
   name: 'App',
+  components: {
+    GameBoard
+  },
   setup() {
     const usuario = ref(null)
     const authMode = ref('login')
@@ -233,6 +234,12 @@ export default {
       }
     }
 
+    const salirPartida = () => {
+      partidaActual.value = null
+      detenerPolling()
+      mostrarMensaje('Has salido de la partida', 'info')
+    }
+
     const obtenerTextoEstado = (estado) => {
       switch (estado) {
         case 0: return 'Esperando'
@@ -246,6 +253,10 @@ export default {
       // Cargar datos iniciales si es necesario
     })
 
+    onUnmounted(() => {
+      detenerPolling()
+    })
+
     return {
       usuario,
       authMode,
@@ -256,6 +267,7 @@ export default {
       partidas,
       partidaActual,
       selectedMapaId,
+      salirPartida,
       buscandoPartida,
       login,
       register,

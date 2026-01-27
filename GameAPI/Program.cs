@@ -92,10 +92,7 @@ using (var scope = app.Services.CreateScope())
 app.UseSwagger();
 app.UseSwaggerUI();
 
-if (app.Environment.IsDevelopment())
-{
-    app.UseDeveloperExceptionPage();
-}
+app.UseDeveloperExceptionPage(); // Siempre mostrar excepciones detalladas
 
 app.UseCors(MyAllowSpecificOrigins);
 app.UseAuthorization();
